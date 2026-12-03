@@ -39,6 +39,18 @@ static void test_cb(void) {
     ASSERT(mjson(s, (int) strlen(s), NULL, NULL) == (int) strlen(s));
   }
   {
+    const char s[] = {'1'};  // No terminating NUL byte
+    double value = 0;
+    ASSERT(mjson(s, (int) sizeof(s), NULL, NULL) == 1);
+    ASSERT(mjson_get_number(s, (int) sizeof(s), "$", &value) == 1);
+    ASSERT(value == 1);
+  }
+  {
+    const char s[] = {'1', '2', '3'};
+    ASSERT(mjson(s, 1, NULL, NULL) == 1);
+    ASSERT(mjson_find(s, 1, "$", NULL, NULL) == MJSON_TOK_NUMBER);
+  }
+  {
     const char *s = "\"foo\"";
     ASSERT(mjson(s, (int) strlen(s), NULL, NULL) == (int) strlen(s));
   }
