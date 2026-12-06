@@ -530,7 +530,7 @@ int mjson_print_buf(mjson_print_fn_t fn, void *fnd, const char *buf, int len) {
 int mjson_print_long(mjson_print_fn_t fn, void *fnd, long val, int is_signed) {
   unsigned long v = (unsigned long) val, s = 0, n, i;
   char buf[20], t;
-  if (is_signed && val < 0) buf[s++] = '-', v = (unsigned long) (-val);
+  if (is_signed && val < 0) buf[s++] = '-', v = (unsigned long) (-(val + 1)) + 1UL;
   // This loop prints a number in reverse order. I guess this is because we
   // write numbers from right to left: least significant digit comes last.
   // Maybe because we use Arabic numbers, and Arabs write RTL?
