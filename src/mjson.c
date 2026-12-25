@@ -938,14 +938,19 @@ int mjson_pretty(const char *s, int n, const char *pad, mjson_print_fn_t fn,
 struct jsonrpc_ctx jsonrpc_default_context;
 
 int mjson_globmatch(const char *s1, int n1, const char *s2, int n2) {
-  int i = 0, j = 0, ni = 0, nj = 0;
+  int i = 0, j = 0, ni = 0, nj = 0, hi = 0, hj = 0;
+  if (n1 < 0 || n2 < 0) return 0;
   while (i < n1 || j < n2) {
-    if (i < n1 && j < n2 && (s1[i] == '?' || s2[j] == s1[i])) {
-      i++, j++;
-    } else if (i < n1 && (s1[i] == '*' || s1[i] == '#')) {
+    if (i < n1 && s1[i] == '#') {
+      hi = i, hj = j + 1, nj = 0, i++;
+    } else if (i < n1 && s1[i] == '*') {
       ni = i, nj = j + 1, i++;
-    } else if (nj > 0 && nj <= n2 && (s1[i - 1] == '#' || s2[j] != '/')) {
+    } else if (i < n1 && j < n2 && (s1[i] == '?' || s2[j] == s1[i])) {
+      i++, j++;
+    } else if (nj > 0 && nj <= n2 && s2[nj - 1] != '/') {
       i = ni, j = nj;
+    } else if (hj > 0 && hj <= n2) {
+      i = hi, j = hj, nj = 0;
     } else {
       return 0;
     }
