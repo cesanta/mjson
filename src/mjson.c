@@ -186,7 +186,7 @@ struct msjon_get_data {
 static int plen1(const char *s) {
   int i = 0, n = 0;
   while (s[i] != '\0' && s[i] != '.' && s[i] != '[')
-    n++, i += s[i] == '\\' ? 2 : 1;
+    n++, i += s[i] == '\\' && s[i + 1] != '\0' ? 2 : 1;
   // printf("PLEN: s: [%s], [%.*s] => %d\n", s, i, s, n);
   return n;
 }
@@ -194,7 +194,7 @@ static int plen1(const char *s) {
 static int plen2(const char *s) {
   int i = 0, n = 0;
   while (s[i] != '\0' && s[i] != '.' && s[i] != '[')
-    n++, i += s[i] == '\\' ? 2 : 1;
+    n++, i += s[i] == '\\' && s[i + 1] != '\0' ? 2 : 1;
   // printf("PLEN: s: [%s], [%.*s] => %d\n", s, i, s, n);
   return i;
 }
@@ -581,19 +581,19 @@ int mjson_print_dbl(mjson_print_fn_t fn, void *fnd, double d, int width) {
   // printf(" --> %g %d %g %g\n", saved, e, t, mul);
 
   if (e >= width) {
-    struct mjson_fixedbuf fb = {buf + s, (int) sizeof(buf) - s, 0};
+    struct mjson_fixedbuf fb = {buf + s, (int) sizeof(buf) - s - 5, 0};
     n = mjson_print_dbl(mjson_print_fixed_buf, &fb, saved / mul, width);
     // printf(" --> %.*g %d [%.*s]\n", 10, d / t, e, fb.len, fb.ptr);
     n += addexp(buf + s + n, e, '+');
     return fn(buf, s + n, fnd);
   } else if (e <= -width) {
-    struct mjson_fixedbuf fb = {buf + s, (int) sizeof(buf) - s, 0};
+    struct mjson_fixedbuf fb = {buf + s, (int) sizeof(buf) - s - 5, 0};
     n = mjson_print_dbl(mjson_print_fixed_buf, &fb, saved / mul, width);
     // printf(" --> %.*g %d [%.*s]\n", 10, d / mul, e, fb.len, fb.ptr);
     n += addexp(buf + s + n, -e, '-');
     return fn(buf, s + n, fnd);
   } else {
-    for (i = 0, t = mul; t >= 1.0 && s + n < (int) sizeof(buf); i++) {
+    for (i = 0, t = mul; t >= 1.0 && s + n < (int) sizeof(buf) - 1; i++) {
       int ch = (int) (d / t);
       if (n > 0 || ch > 0) buf[s + n++] = (char) (ch + '0');
       d -= ch * t;
@@ -601,10 +601,10 @@ int mjson_print_dbl(mjson_print_fn_t fn, void *fnd, double d, int width) {
     }
     // printf(" --> [%g] -> %g %g (%d) [%.*s]\n", saved, d, t, n, s + n, buf);
     if (n == 0) buf[s++] = '0';
-    while (t >= 1.0 && n + s < (int) sizeof(buf)) buf[n++] = '0', t /= 10.0;
-    if (s + n < (int) sizeof(buf)) buf[n + s++] = '.';
+    while (t >= 1.0 && n + s < (int) sizeof(buf) - 1) buf[n++] = '0', t /= 10.0;
+    if (s + n < (int) sizeof(buf) - 1) buf[n + s++] = '.';
     // printf(" 1--> [%g] -> [%.*s]\n", saved, s + n, buf);
-    for (i = 0, t = 0.1; s + n < (int) sizeof(buf) && n < width; i++) {
+    for (i = 0, t = 0.1; s + n < (int) sizeof(buf) - 1 && n < width; i++) {
       int ch = (int) (d / t);
       buf[s + n++] = (char) (ch + '0');
       d -= ch * t;
@@ -655,6 +655,7 @@ int mjson_vprintf(mjson_print_fn_t fn, void *fnd, const char *fmt,
     if (fmt[i] == '%') {
       char fc = fmt[++i];
       int is_long = 0;
+      if (fc == '\0') break;
       if (fc == 'l') {
         is_long = 1;
         fc = fmt[i + 1];
