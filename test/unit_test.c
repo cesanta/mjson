@@ -688,6 +688,13 @@ static void test_rpc(void) {
   fb.len = 0;
   jsonrpc_process(req, (int) strlen(req), mjson_print_fixed_buf, &fb, NULL);
   ASSERT(strcmp(buf, res) == 0);
+
+  // Wildcard character inside method name must not hang glob matcher
+  req = "{\"id\":778,\"method\":\"Bar.x*y\",\"params\":[true]}";
+  res = "{\"id\":778,\"result\":[true]}\n";
+  fb.len = 0;
+  jsonrpc_process(req, (int) strlen(req), mjson_print_fixed_buf, &fb, NULL);
+  ASSERT(strcmp(buf, res) == 0);
 }
 
 static void test_merge(void) {
@@ -847,6 +854,13 @@ static void test_globmatch(void) {
   ASSERT(mjson_globmatch("/x/*", 4, "/x/2/foo", 8) == 0);
   ASSERT(mjson_globmatch("/x/*/*", 6, "/x/2/foo", 8) == 1);
   ASSERT(mjson_globmatch("#", 1, "///", 3) == 1);
+  ASSERT(mjson_globmatch("*", 1, "a*b", 3) == 1);
+  ASSERT(mjson_globmatch("#", 1, "a#b", 3) == 1);
+  ASSERT(mjson_globmatch("Bar.*", 5, "Bar.x*y", 7) == 1);
+  ASSERT(mjson_globmatch("*ab", 3, "a", 1) == 0);
+  ASSERT(mjson_globmatch("#ab", 3, "a/ab", 4) == 1);
+  ASSERT(mjson_globmatch("#*", 2, "/", 1) == 1);
+  ASSERT(mjson_globmatch("*a", 2, "a/a", 3) == 0);
 }
 
 static void test_multiple_contexts(void) {
