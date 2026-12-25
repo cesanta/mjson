@@ -183,6 +183,15 @@ static void test_find(void) {
     s = "{\"a\":{\"a\":[]}}";
     ASSERT(mjson_find(s, (int) strlen(s), "$.a", &p, &n) == MJSON_TOK_OBJECT);
   }
+
+  {
+    // Trailing backslash in path must not read past NUL terminator
+    char *path = (char *) malloc(4);
+    ASSERT(path != NULL);
+    memcpy(path, "$.\\", 4);
+    ASSERT(mjson_find("{\"a\":1}", 7, path, &p, &n) == MJSON_TOK_INVALID);
+    free(path);
+  }
 }
 
 // Compare two double numbers
@@ -577,6 +586,34 @@ static void test_printf(void) {
     ASSERT(mjson_snprintf(buf, sizeof(buf), "[%M, %d, %M, %d]", f1, 123, 42, f1,
                           321, 24) > 0);
     ASSERT(strcmp(buf, "[[123], 42, [321], 24]") == 0);
+  }
+
+  {
+    // Trailing '%' in format string must not read past NUL terminator
+    char *fmt = (char *) malloc(3);
+    char buf[32];
+    ASSERT(fmt != NULL);
+    memcpy(fmt, "a%", 3);
+    ASSERT(mjson_snprintf(buf, sizeof(buf), fmt) == 1);
+    ASSERT(strcmp(buf, "a") == 0);
+    free(fmt);
+  }
+
+  {
+    // Large width in mjson_print_dbl must not overflow internal buf[40]
+    char buf[128];
+    struct mjson_fixedbuf fb = {buf, sizeof(buf), 0};
+    ASSERT(mjson_print_dbl(mjson_print_fixed_buf, &fb, 1.2345678901234567,
+                           45) > 0);
+    fb.len = 0;
+    ASSERT(mjson_print_dbl(mjson_print_fixed_buf, &fb, 1.2345678901234567e50,
+                           40) > 0);
+    fb.len = 0;
+    ASSERT(mjson_print_dbl(mjson_print_fixed_buf, &fb, -1.2345678901234567e50,
+                           40) > 0);
+    fb.len = 0;
+    ASSERT(mjson_print_dbl(mjson_print_fixed_buf, &fb, -1.2345678901234567e-50,
+                           40) > 0);
   }
 }
 
